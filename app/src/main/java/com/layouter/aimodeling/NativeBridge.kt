@@ -24,6 +24,9 @@ object NativeBridge {
     external fun onZoom(factor: Float)
 
     // Edição da cena (seguras em qualquer thread). Rotações em graus.
+    // Imports a GLB file into the native editable scene; returns OK:<id> or ERR:<message>.
+    external fun importGlb(path: String): String
+
     external fun addPrimitive(type: Int, size: Float, x: Float, y: Float, z: Float): Int
     external fun addPrimitiveDetailed(type: Int, size: Float, x: Float, y: Float, z: Float, detail: Int): Int
     external fun createLoftMesh(profiles: FloatArray, segments: Int, x: Float, y: Float, z: Float): Int
