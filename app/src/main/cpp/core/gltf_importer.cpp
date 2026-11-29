@@ -15,7 +15,7 @@ namespace {
 
 constexpr size_t kMaxFileBytes = 150u * 1024u * 1024u;
 constexpr size_t kMaxVertices = 500000;
-constexpr size_t kMaxTriangles = 800000;
+constexpr size_t kMaxTriangles = 300000;
 
 bool finite3(const Vec3& v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
@@ -188,7 +188,7 @@ bool appendPrimitive(const cgltf_primitive& primitive, const cgltf_float world[1
         }
         for (size_t i = 0; i < indices.size(); i += 3) {
             if (!addTriangle(indices[i], indices[i + 1], indices[i + 2])) {
-                error = "A malha GLB excede o limite de 800 mil triângulos.";
+                error = "A malha GLB excede o limite de 300 mil triângulos.";
                 return false;
             }
         }
