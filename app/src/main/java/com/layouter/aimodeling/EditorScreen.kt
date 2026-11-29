@@ -308,7 +308,13 @@ fun EditorScreen(isDarkTheme: Boolean = true, onToggleTheme: () -> Unit = {}) {
             modifier = Modifier.align(Alignment.Center).fillMaxSize(),
             visible = showAi
         )
-        if (showTripo) TripoDialog(onClose = { showTripo = false })
+        if (showTripo) TripoDialog(
+            onClose = { showTripo = false },
+            onImported = {
+                refresh()
+                Toast.makeText(context, "Modelo Tripo importado na viewport e selecionado.", Toast.LENGTH_LONG).show()
+            }
+        )
         if (!showAi && !showTripo) {
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.96f)
