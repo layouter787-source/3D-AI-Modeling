@@ -1,13 +1,10 @@
 package com.layouter.aimodeling
 
-import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,7 +31,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun TripoDialog(onClose: () -> Unit) {
+fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val secrets = remember { SecretStore(context) }
@@ -58,7 +55,8 @@ fun TripoDialog(onClose: () -> Unit) {
                         } ?: error("Não foi possível abrir o destino.")
                     }
                 }
-                status = if (result.isSuccess) "GLB exportado para o local escolhido." else "Falha ao guardar: ${result.exceptionOrNull()?.message}"
+                status = if (result.isSuccess) "GLB exportado para o local escolhido."
+                else "Falha ao guardar: ${result.exceptionOrNull()?.message}"
             }
         }
     }
@@ -71,19 +69,20 @@ fun TripoDialog(onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Liga a API oficial do Tripo e gera um modelo 3D a partir de texto.")
+                Text("Gera um modelo 3D a partir de texto. Depois, importa-o diretamente para a cena ou guarda o GLB.")
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it; error = null },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("API key Tripo (tsk_…)") },
                     singleLine = true,
+                    enabled = !busy,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
                 OutlinedTextField(
                     value = prompt,
-                    onValueChange = { prompt = it },
+                    onValueChange = { prompt = it; error = null },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Descrição do modelo") },
                     minLines = 3,
@@ -91,9 +90,11 @@ fun TripoDialog(onClose: () -> Unit) {
                     enabled = !busy
                 )
                 Text(status)
-                error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+                error?.let {
+                    Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                }
                 Text(
-                    "O resultado é descarregado como GLB. A importação direta da malha para a viewport nativa ainda não está implementada nesta branch.",
+                    "A importação cria uma malha editável na viewport e adiciona a operação ao histórico Undo/Redo. Texturas externas e animações do GLB ainda não são importadas.",
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                 )
             }
@@ -102,7 +103,10 @@ fun TripoDialog(onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(
                     onClick = {
-                        if (key.isBlank()) { error = "Insere a chave de API do Tripo."; return@Button }
+                        if (key.isBlank()) {
+                            error = "Insere a chave de API do Tripo."
+                            return@Button
+                        }
                         secrets.put(KEY_NAME, key.trim())
                         busy = true
                         error = null
@@ -110,17 +114,57 @@ fun TripoDialog(onClose: () -> Unit) {
                         scope.launch {
                             try {
                                 modelFile = TripoApi.generate(context, key.trim(), prompt) { status = it }
-                                status = "Modelo pronto. Podes guardar o ficheiro GLB."
+                                status = "Modelo pronto. Importa-o para a cena ou guarda o GLB."
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
                                 error = e.message ?: "Erro ao comunicar com Tripo."
-                            } finally { busy = false }
+                            } finally {
+                                busy = false
+                            }
                         }
                     },
                     enabled = !busy && prompt.trim().length >= 3
                 ) { Text(if (busy) "A gerar…" else "Gerar modelo") }
+
                 if (modelFile?.isFile == true && !busy) {
+                    Button(
+                        onClick = {
+                            val source = modelFile
+                            if (source?.isFile != true) {
+                                error = "O ficheiro GLB temporário já não está disponível. Gera novamente o modelo."
+                                return@Button
+                            }
+                            busy = true
+                            error = null
+                            scope.launch {
+                                var importedSuccessfully = false
+                                try {
+                                    status = "A importar a malha para a viewport…"
+                                    val result = withContext(Dispatchers.Default) {
+                                        NativeBridge.importGlb(source.absolutePath)
+                                    }
+                                    if (result.startsWith("OK:")) {
+                                        status = "Modelo importado na cena com sucesso."
+                                        onImported()
+                                        importedSuccessfully = true
+                                    } else {
+                                        error = result.removePrefix("ERR:").ifBlank {
+                                            "O importador nativo não conseguiu carregar o modelo."
+                                        }
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    error = e.message ?: "Falha ao importar o modelo para a cena."
+                                } finally {
+                                    busy = false
+                                }
+                                if (importedSuccessfully) onClose()
+                            }
+                        }
+                    ) { Text("Importar para a cena") }
+
                     Button(onClick = { saveLauncher.launch("tripo-model.glb") }) {
                         Text("Guardar GLB")
                     }
