@@ -175,6 +175,13 @@ int Editor::cloneObject(int id) {
     return newId;
 }
 
+void Editor::clearScene() {
+    scene_ = Scene{};
+    undo_.clear();
+    redo_.clear();
+    selectedFaces_.clear();
+}
+
 bool Editor::deleteObject(int id) {
     if (scene_.find(id) == nullptr) return false;
     execute(std::make_unique<DeleteCommand>(id));

@@ -317,6 +317,13 @@ JNIEXPORT jint JNICALL Java_com_layouter_aimodeling_NativeBridge_cloneObject(JNI
     std::lock_guard<std::mutex> lock(gMutex);
     return gRenderer.editor.cloneObject(id);
 }
+JNIEXPORT jboolean JNICALL Java_com_layouter_aimodeling_NativeBridge_clearScene(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gMutex);
+    gRenderer.editor.clearScene();
+    for (auto& entry : gRenderer.gpu) destroy(entry.second);
+    gRenderer.gpu.clear();
+    return JNI_TRUE;
+}
 JNIEXPORT jboolean JNICALL Java_com_layouter_aimodeling_NativeBridge_deleteObject(JNIEnv*, jobject, jint id) {
     std::lock_guard<std::mutex> lock(gMutex);
     return toJ(gRenderer.editor.deleteObject(id));

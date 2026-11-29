@@ -24,6 +24,7 @@ public:
     int addPrimitive(Primitive type, float size, Vec3 position);
     int cloneObject(int id);
     bool deleteObject(int id);
+    void clearScene();
 
     bool setTransform(int id, const Transform& transform);
     bool moveBy(int id, Vec3 offset);

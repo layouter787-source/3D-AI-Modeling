@@ -16,6 +16,7 @@ object NativeBridge {
     external fun addPrimitive(type: Int, size: Float, x: Float, y: Float, z: Float): Int
     external fun cloneObject(id: Int): Int
     external fun deleteObject(id: Int): Boolean
+    external fun clearScene(): Boolean
     external fun setTransform(
         id: Int,
         px: Float, py: Float, pz: Float,
