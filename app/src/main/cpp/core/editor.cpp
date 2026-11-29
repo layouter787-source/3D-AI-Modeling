@@ -314,7 +314,7 @@ int Editor::addLoftMesh(const std::vector<float>& profiles, int segments, Vec3 p
 int Editor::addImportedMesh(PolyMesh topology, std::vector<Vec3> vertexColors,
                              std::string name, Material material) {
     constexpr size_t kMaxImportedVertices = 500000;
-    constexpr size_t kMaxImportedFaces = 800000;
+    constexpr size_t kMaxImportedFaces = 300000;
     if (topology.verts.empty() || topology.faces.empty() ||
         topology.verts.size() > kMaxImportedVertices ||
         topology.faces.size() > kMaxImportedFaces) return -1;
