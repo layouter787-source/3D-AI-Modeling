@@ -26,6 +26,9 @@ public:
     int addPrimitive(Primitive type, float size, Vec3 position, int detail = 8);
     // Profiles are [x, halfWidth, centerY, halfHeight] along the X axis.
     int addLoftMesh(const std::vector<float>& profiles, int segments, Vec3 position);
+    // Adds an imported, already triangulated mesh as a normal undoable scene object.
+    int addImportedMesh(PolyMesh topology, std::vector<Vec3> vertexColors,
+                        std::string name, Material material);
     int duplicateObject(int id, Vec3 offset);
     bool deleteObject(int id);
 
