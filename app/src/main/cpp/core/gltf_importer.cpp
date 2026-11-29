@@ -271,7 +271,7 @@ bool importGlb(const std::string& path, ImportedGltfMesh& output, std::string& e
         return false;
     }
     std::error_code fsError;
-    const uintmax_t fileSize = std::filesystem::file_size(path, fsError);
+    const std::uintmax_t fileSize = std::filesystem::file_size(path, fsError);
     if (fsError || fileSize < 20 || fileSize > kMaxFileBytes) {
         error = fsError ? "Não foi possível abrir o ficheiro GLB."
                         : "O ficheiro GLB está vazio ou excede 150 MB.";
