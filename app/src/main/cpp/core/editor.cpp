@@ -311,6 +311,58 @@ int Editor::addLoftMesh(const std::vector<float>& profiles, int segments, Vec3 p
     return id;
 }
 
+int Editor::addImportedMesh(PolyMesh topology, std::vector<Vec3> vertexColors,
+                             std::string name, Material material) {
+    constexpr size_t kMaxImportedVertices = 500000;
+    constexpr size_t kMaxImportedFaces = 800000;
+    if (topology.verts.empty() || topology.faces.empty() ||
+        topology.verts.size() > kMaxImportedVertices ||
+        topology.faces.size() > kMaxImportedFaces) return -1;
+
+    for (const Vec3& vertex : topology.verts) {
+        if (!finite3(vertex)) return -1;
+    }
+    for (const auto& face : topology.faces) {
+        if (face.size() != 3) return -1;
+        for (uint32_t index : face) {
+            if (index >= topology.verts.size()) return -1;
+        }
+    }
+
+    if (vertexColors.size() != topology.verts.size()) {
+        vertexColors.assign(topology.verts.size(), Vec3{1.0f, 1.0f, 1.0f});
+    }
+    for (Vec3& color : vertexColors) {
+        if (!finite3(color)) color = {1.0f, 1.0f, 1.0f};
+        color.x = std::clamp(color.x, 0.0f, 1.0f);
+        color.y = std::clamp(color.y, 0.0f, 1.0f);
+        color.z = std::clamp(color.z, 0.0f, 1.0f);
+    }
+
+    Object object;
+    object.id = scene_.nextId++;
+    object.type = Primitive::CustomMesh;
+    object.size = 1.0f;
+    object.detail = 1;
+    object.name = name.empty() ? "Imported_Model_" + std::to_string(object.id)
+                               : name + "_" + std::to_string(object.id);
+    object.smoothAngle = 55.0f;
+    object.topology = std::move(topology);
+    object.vertexColors = std::move(vertexColors);
+    object.color = Color{1.0f, 1.0f, 1.0f};
+    object.material = material;
+    object.material.metallic = std::clamp(object.material.metallic, 0.0f, 1.0f);
+    object.material.roughness = std::clamp(object.material.roughness, 0.02f, 1.0f);
+    object.material.clearcoat = std::clamp(object.material.clearcoat, 0.0f, 1.0f);
+    object.material.emission = std::clamp(object.material.emission, 0.0f, 8.0f);
+    object.mesh = buildRenderMesh(object.topology, object.smoothAngle, object.vertexColors);
+    if (object.mesh.vertices.empty() || object.mesh.indices.empty()) return -1;
+
+    const int id = object.id;
+    execute(std::make_unique<AddCommand>(std::move(object)));
+    return id;
+}
+
 int Editor::duplicateObject(int id, Vec3 offset) {
     if (!finite3(offset)) return -1;
     const Object* source = scene_.find(id);
