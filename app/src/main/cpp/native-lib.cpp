@@ -8,10 +8,13 @@
 #include <cstdio>
 #include <exception>
 #include <mutex>
+#include <string>
+#include <utility>
 #include <unordered_map>
 #include <vector>
 
 #include "core/editor.h"
+#include "core/gltf_importer.h"
 
 using namespace core;
 
@@ -442,6 +445,47 @@ Java_com_layouter_aimodeling_NativeBridge_onZoom(JNIEnv*, jobject, jfloat factor
 }
 
 // ---------- Edição da cena ----------
+
+JNIEXPORT jstring JNICALL
+Java_com_layouter_aimodeling_NativeBridge_importGlb(JNIEnv* env, jobject, jstring path) {
+    if (path == nullptr) return env->NewStringUTF("ERR:Caminho do ficheiro GLB vazio.");
+
+    const char* rawPath = env->GetStringUTFChars(path, nullptr);
+    if (rawPath == nullptr) return env->NewStringUTF("ERR:Não foi possível ler o caminho do GLB.");
+    const std::string filePath(rawPath);
+    env->ReleaseStringUTFChars(path, rawPath);
+
+    try {
+        ImportedGltfMesh imported;
+        std::string error;
+        if (!importGlb(filePath, imported, error)) {
+            const std::string response = "ERR:" + (error.empty() ? "Não foi possível importar o GLB." : error);
+            LOGE("GLB import failed: %s", response.c_str());
+            return env->NewStringUTF(response.c_str());
+        }
+
+        int id = -1;
+        {
+            std::lock_guard<std::mutex> lock(gMutex);
+            id = gRenderer.editor.addImportedMesh(
+                std::move(imported.topology),
+                std::move(imported.vertexColors),
+                std::move(imported.name),
+                imported.material
+            );
+        }
+        if (id < 0) return env->NewStringUTF("ERR:A malha foi lida, mas o editor não conseguiu criar o objeto.");
+        const std::string response = "OK:" + std::to_string(id);
+        return env->NewStringUTF(response.c_str());
+    } catch (const std::exception& error) {
+        LOGE("GLB import exception: %s", error.what());
+        const std::string response = "ERR:Falha ao importar o GLB: " + std::string(error.what());
+        return env->NewStringUTF(response.c_str());
+    } catch (...) {
+        LOGE("GLB import failed with an unknown native error");
+        return env->NewStringUTF("ERR:O importador encontrou um erro nativo inesperado.");
+    }
+}
 
 JNIEXPORT jint JNICALL
 Java_com_layouter_aimodeling_NativeBridge_addPrimitive(JNIEnv*, jobject, jint type, jfloat size,
