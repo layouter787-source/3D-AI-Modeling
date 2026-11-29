@@ -41,6 +41,7 @@ fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var modelFile by remember { mutableStateOf<File?>(null) }
+    var imported by remember { mutableStateOf(false) }
 
     val saveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("model/gltf-binary")
@@ -69,7 +70,7 @@ fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Gera um modelo 3D a partir de texto. Depois, importa-o diretamente para a cena ou guarda o GLB.")
+                Text("Gera um modelo 3D a partir de texto. Quando terminar, o app importa-o automaticamente para a cena. Também podes guardar o GLB.")
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it; error = null },
@@ -111,14 +112,29 @@ fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
                         busy = true
                         error = null
                         modelFile = null
+                        imported = false
                         scope.launch {
                             try {
-                                modelFile = TripoApi.generate(context, key.trim(), prompt) { status = it }
-                                status = "Modelo pronto. Importa-o para a cena ou guarda o GLB."
+                                val generated = TripoApi.generate(context, key.trim(), prompt) { status = it }
+                                modelFile = generated
+                                status = "Modelo gerado. A importar automaticamente para a viewport…"
+                                val result = withContext(Dispatchers.Default) {
+                                    NativeBridge.importGlb(generated.absolutePath)
+                                }
+                                if (result.startsWith("OK:")) {
+                                    imported = true
+                                    status = "Modelo gerado e importado na cena. Já está selecionado."
+                                    onImported()
+                                } else {
+                                    status = "GLB gerado, mas a importação automática falhou."
+                                    error = result.removePrefix("ERR:").ifBlank {
+                                        "Não foi possível importar o modelo para a viewport."
+                                    }
+                                }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                error = e.message ?: "Erro ao comunicar com Tripo."
+                                error = e.message ?: "Erro ao gerar ou importar o modelo Tripo."
                             } finally {
                                 busy = false
                             }
@@ -128,7 +144,7 @@ fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
                 ) { Text(if (busy) "A gerar…" else "Gerar modelo") }
 
                 if (modelFile?.isFile == true && !busy) {
-                    Button(
+                    if (!imported) Button(
                         onClick = {
                             val source = modelFile
                             if (source?.isFile != true) {
@@ -146,6 +162,7 @@ fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
                                     }
                                     if (result.startsWith("OK:")) {
                                         status = "Modelo importado na cena com sucesso."
+                                        imported = true
                                         onImported()
                                         importedSuccessfully = true
                                     } else {
@@ -160,7 +177,7 @@ fun TripoDialog(onClose: () -> Unit, onImported: () -> Unit) {
                                 } finally {
                                     busy = false
                                 }
-                                if (importedSuccessfully) onClose()
+                                if (importedSuccessfully) status = "Modelo importado com sucesso."
                             }
                         }
                     ) { Text("Importar para a cena") }
