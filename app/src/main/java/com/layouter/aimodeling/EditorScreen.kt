@@ -89,6 +89,7 @@ fun EditorScreen(isDarkTheme: Boolean = true, onToggleTheme: () -> Unit = {}) {
     val rev = revision.intValue
     val refresh: () -> Unit = { revision.intValue++ }
     var showAi by remember { mutableStateOf(false) }
+    var showTripo by remember { mutableStateOf(false) }
     var showMeshTools by remember { mutableStateOf(false) }
     var showExtensions by remember { mutableStateOf(false) }
     var showLighting by remember { mutableStateOf(false) }
@@ -273,8 +274,11 @@ fun EditorScreen(isDarkTheme: Boolean = true, onToggleTheme: () -> Unit = {}) {
             }) {
                 Icon(Icons.Outlined.FileDownload, "Export OBJ", tint = Color(0xFFBFC7D1))
             }
-            IconButton(onClick = { showAi = !showAi }) {
+            IconButton(onClick = { showAi = !showAi; showTripo = false }) {
                 Icon(Icons.Outlined.AutoAwesome, "Assistente IA", tint = MaterialTheme.colorScheme.primary)
+            }
+            IconButton(onClick = { showTripo = !showTripo; showAi = false }) {
+                Icon(Icons.Outlined.SmartToy, "Tripo AI · Gerar modelo", tint = MaterialTheme.colorScheme.primary)
             }
             IconButton(onClick = { showMeshTools = true }) {
                 Icon(Icons.Outlined.Tune, "Ferramentas de malha", tint = MaterialTheme.colorScheme.primary)
@@ -304,7 +308,8 @@ fun EditorScreen(isDarkTheme: Boolean = true, onToggleTheme: () -> Unit = {}) {
             modifier = Modifier.align(Alignment.Center).fillMaxSize(),
             visible = showAi
         )
-        if (!showAi) {
+        if (showTripo) TripoDialog(onClose = { showTripo = false })
+        if (!showAi && !showTripo) {
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.96f)
                     .background(Color(0xE91B1E23), androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).systemBarsPadding().padding(10.dp),
