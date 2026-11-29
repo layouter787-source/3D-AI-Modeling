@@ -40,7 +40,8 @@ object TripoApi {
                 }
                 kotlinx.coroutines.delay(2_000)
             }
-            val modelUrl = output?.optString("pbr_model").orEmpty()
+            val modelUrl = output?.optString("model_url").orEmpty()
+                .ifBlank { output?.optString("pbr_model").orEmpty() }
                 .ifBlank { output?.optString("model").orEmpty() }
                 .ifBlank { output?.optString("glb").orEmpty() }
             check(modelUrl.startsWith("https://")) { "Tripo concluiu, mas não devolveu um URL GLB válido." }
