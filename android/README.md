@@ -10,5 +10,5 @@ The current shell starts in landscape and renders a rotating procedural cube. On
 orbits the camera; two-finger drag pans and pinching zooms. This validates the Android -> JNI ->
 C++ engine -> GLES renderer path. It is not yet the full modeling UI or a production renderer.
 
-Build with Android Gradle Plugin 9.6.0, Gradle 9.8.2, Android SDK Platform 36, NDK 28.2.13676358,
-and CMake 3.31.0. The root CMake project is linked from the app module.
+Build with Android Gradle Plugin 9.5.3, Gradle 9.6.0, Android SDK Platform 36,
+NDK 28.2.13676358, and CMake 3.31.0. The root CMake project is linked from the app module.
