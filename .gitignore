@@ -1,0 +1,11 @@
+/build/
+/cmake-build-*/
+*.o
+*.a
+*.so
+*.dll
+*.dylib
+*.class
+.gradle/
+.idea/
+.DS_Store

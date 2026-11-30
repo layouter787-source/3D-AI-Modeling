@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.20)
+project(AIModeling3DEngine VERSION 0.1.0 LANGUAGES CXX)
+
+option(A3D_BUILD_TESTS "Build the engine core tests" ON)
+
+add_library(a3d_engine STATIC
+    engine/src/scene/scene.cpp
+    engine/src/runtime/engine.cpp
+)
+add_library(A3D::Engine ALIAS a3d_engine)
+
+target_include_directories(a3d_engine PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/engine/include>
+)
+target_compile_features(a3d_engine PUBLIC cxx_std_17)
+set_target_properties(a3d_engine PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
+
+if(MSVC)
+    target_compile_options(a3d_engine PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(a3d_engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+if(A3D_BUILD_TESTS)
+    enable_testing()
+    add_executable(a3d_core_tests tests/core_tests.cpp)
+    target_link_libraries(a3d_core_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_core_tests COMMAND a3d_core_tests)
+endif()
