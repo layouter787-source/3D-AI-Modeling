@@ -26,8 +26,8 @@ prototype. The engine is written in original C++17; Android host integration is 
 ## Android development
 
 Open the android/ directory as a Gradle Android project. The root CMake project is used
-as the native engine source. The Android CI workflow installs the SDK, NDK and CMake toolchain,
-then assembles a debug APK.
+as the native engine source. The Android CI workflow installs the stable API 36 SDK, NDK and
+CMake toolchain, then assembles a debug APK.
 
 ## Research and licensing boundary
 
