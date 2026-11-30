@@ -2,36 +2,38 @@
 
 ## Layering and ownership
 
-- Core: result/error values, generational handles and resource pools. No Android or graphics API dependencies.
+- Core: errors, generation-safe handles, resource pools. No Android or graphics API dependencies.
 - Math: vectors, quaternions and column-major matrices.
-- Input: typed pointer, scroll and key events enter a bounded thread-safe queue. Platform coordinates remain raw screen pixels until the viewport adapter maps them.
+- Input: typed pointer, scroll and key events enter a bounded thread-safe queue. Platform coordinates remain screen pixels until the viewport adapter maps them.
 - Camera: editor orbit/pan/zoom behavior and view/projection matrices, independent from Android gesture recognizers.
 - Geometry: indexed triangle mesh data, validation, bounds, normal reconstruction and procedural primitives.
 - Scene: entity identity, component data, parent/child relationships and world transforms.
-- Editor: reversible edit-command history. The UI submits commands; it does not mutate mesh buffers directly.
-- Projects: versioned .a3d project metadata and asset-catalog archive. Current v1 is not full scene serialization.
-- Rendering: a backend contract that accepts frame packets and mesh uploads. Vulkan and OpenGL ES implementations belong in separate platform driver modules.
-- Runtime: lifecycle and bounded fixed-step scheduling. Physics and animation systems will register with this layer later.
-- Android application: Kotlin UI and JNI adapter. It calls public engine APIs rather than owning geometry or scene state.
+- Editor: reversible edit-command history. UI submits commands; it does not mutate mesh buffers directly.
+- Projects: versioned A3D project metadata and asset-catalog archive. Version 1 is not full scene serialization.
+- Rendering: backend contract with frame packets and mesh uploads. Concrete Vulkan and OpenGL ES drivers are separate platform modules.
+- Runtime: engine lifecycle and bounded fixed-step scheduling.
+- Android app: Kotlin Activity/surface, JNI adapter and OpenGL ES 3 renderer. Android-specific code cannot leak into the portable library.
 
 ## Data flow
 
-Android MotionEvent/KeyEvent -> InputQueue -> viewport/editor tools -> Scene/Geometry -> RenderFramePacket -> RenderDevice backend.
-AI tools follow the same route: the model proposes a typed editor action, validation runs in the engine, and the action enters CommandHistory. AI output must not write arbitrary memory or mutate mesh storage directly.
+Android Activity / MotionEvent -> JNI viewport controls -> OrbitCamera -> Scene and geometry -> RenderFramePacket -> GLES backend.
+The native InputQueue is implemented as a separate bounded event abstraction and tested independently; the current Android gesture adapter directly calls the orbit-camera bridge and is not yet wired through that queue.
+
+AI tools must follow the same safe path as the editor: propose a typed action, validate it inside the engine, then enter the CommandHistory. AI output must never mutate arbitrary memory or mesh buffers directly.
 
 ## Rules
 
 1. Core and scene modules never include Vulkan, GLES, Android or UI headers.
-2. All resource handles carry a generation; stale handles fail safely after slot reuse.
-3. Input queues are bounded; overflow is reported rather than silently dropping an unknown number of events.
-4. Platform adapters preserve event timestamps and screen-pixel coordinates, and explicitly convert coordinates at the viewport boundary.
-5. Commands own their apply/undo behavior. A failed command must leave the document unchanged.
-6. A renderer backend owns GPU resources; the scene owns CPU-side authoring data.
-7. Worker threads may decode assets, but resource-pool and scene mutations are published to the engine thread.
-8. Project serialization must be versioned and reject unsupported or malformed files.
-9. Project asset paths are validated as relative references; a future loader must resolve them under the selected project root.
-10. The v1 archive checksum detects accidental corruption only; it is not a security/authenticity mechanism.
+2. Resource handles carry generations; stale handles fail safely after slot reuse.
+3. Input queues are bounded and report overflow instead of silently discarding events.
+4. Platform adapters explicitly convert screen coordinates at the viewport boundary.
+5. Commands own apply/undo behavior. A failed command must leave the document unchanged.
+6. Renderer backends own GPU resources; the scene owns CPU-side authoring data.
+7. Worker threads may decode assets, but scene/resource mutations publish to the engine thread.
+8. Project serialization is versioned and rejects unsupported or malformed files.
+9. Asset paths are relative references. A future loader must resolve them against the project root and check the resolved location.
+10. The A3D v1 checksum detects accidental corruption only; it is not authentication.
 
 ## Research reference
 
-Godot's official architecture and input documentation informed the subsystem boundaries and event model only. AI Modeling 3D's API, queue, camera and source implementation are independently authored.
+Godot's official architecture and input documentation informed the subsystem boundaries and event model only. Android's official NDK documentation informs the Kotlin/JNI/CMake integration. AI Modeling 3D's code and public APIs are independently authored.

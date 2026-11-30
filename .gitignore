@@ -9,3 +9,9 @@
 .gradle/
 .idea/
 .DS_Store
+
+**/build/
+**/.cxx/
+/android/.gradle/
+/android/local.properties
+/android/captures/

@@ -1,41 +1,43 @@
-# AI Modeling 3D — Engine Core
+# AI Modeling 3D — Native Engine
 
-This branch is the independent foundation of a native 3D engine for Android. The engine is authored in C++17 and is intentionally portable: the core library and its tests compile on a desktop host without Android, OpenGL, Vulkan, or third-party runtime dependencies.
+This branch is a clean, independent foundation for a native Android 3D modeling application.
+It starts from an orphan Git root and does not derive from the repository's previous application
+prototype. The engine is written in original C++17; Android host integration is Kotlin + JNI.
 
-## Architecture
+## Current implementation
 
-Android/Kotlin input adapters -> bounded native input queue -> editor tools and camera controls -> scene/geometry -> render-device contract -> platform GPU driver.
+- Portable C++ engine library and CMake host tests.
+- 3D math, entity handles, scene hierarchy and transforms.
+- Triangle mesh validation, bounds, normal reconstruction and procedural primitives.
+- Engine lifecycle and fixed-step frame accumulator.
+- Typed resource pool, reversible edit-command history and renderer backend contract.
+- Versioned A3D project metadata/archive with validated relative asset references.
+- Bounded native input queue and orbit camera.
+- Android app shell in landscape with Kotlin Activity, JNI bridge and an OpenGL ES 3 renderer.
+- First Android viewport smoke scene: one generated cube, one-finger orbit, two-finger pan and pinch zoom.
+- GitHub Actions workflows for host C++ tests and Android debug APK assembly.
 
-The core owns scene data and math independently of the Android UI and graphics API. This lets the same document and viewport logic be tested on a desktop host.
-
-## Implemented
-
-- C++17 static library with a public A3D::Engine CMake target.
-- Result/error handling, generation-safe entity/resource handles, and scene hierarchy.
-- Vector, quaternion and column-major matrix mathematics.
-- Mesh-renderer, camera and light component data contracts.
-- Indexed triangle meshes, validation, normal reconstruction, bounds, and primitive generators.
-- Typed resource pool, editor command history and a backend-neutral render-device interface.
-- Project metadata and versioned .a3d archive with relative asset catalog.
-- Typed pointer, scroll and keyboard events through a bounded thread-safe queue.
-- Orbit viewport camera with pan, orbit, zoom, view and perspective matrices.
-- Engine lifecycle and bounded fixed-step frame accumulator.
-- Host-side CMake tests for core, project archive and interaction/camera behavior.
-
-## Build and test
+## Host development
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
     cmake --build build --config Release
     ctest --test-dir build --output-on-failure
 
-## Godot research boundary
+## Android development
 
-The architecture is informed by Godot's published separation between core facilities, scene organization, subsystem servers, platform drivers and engine lifecycle. Godot is a systems-design reference only: this branch does not embed or link against Godot and does not copy its source files. All AI Modeling 3D APIs and implementations here are original.
+Open the android/ directory as a Gradle Android project. The root CMake project is used
+as the native engine source. The Android CI workflow installs the SDK, NDK and CMake toolchain,
+then assembles a debug APK.
 
-## Project format boundary
+## Research and licensing boundary
 
-The current .a3d version 1 archive stores project metadata, basic settings and a relative asset catalog. It does not yet serialize the full scene graph, geometry payloads, materials or editor state. Its checksum detects accidental corruption; it is not a cryptographic signature or a security boundary.
+Godot's architecture and source were studied to understand subsystem boundaries. The application
+does not embed, link or copy Godot source. Its engine code and public APIs are authored for this
+project. Android integration uses the documented NDK, CMake and JNI toolchain.
 
-## Remaining work
+## Not complete yet
 
-Concrete Vulkan/OpenGL ES drivers, GPU resource lifetime, materials and shaders, full scene/entity serialization, input-to-editor gesture mapping, asynchronous asset loading, physics, animation, import/export, Android Kotlin/JNI integration and app UI are not yet implemented.
+The current APK target is an integration shell, not a complete modeling app. It does not yet
+include mesh editing tools, scene hierarchy UI, material inspector, project browser, full scene
+serialization, asset import/export, PBR materials, physics, animation, Vulkan backend, Tripo API,
+programming AI, subscription services or cloud synchronization.

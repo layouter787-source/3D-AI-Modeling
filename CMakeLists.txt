@@ -27,7 +27,26 @@ else()
     target_compile_options(a3d_engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-if(A3D_BUILD_TESTS)
+if(ANDROID)
+    add_library(a3d_android SHARED
+        android/app/src/main/cpp/jni_bridge.cpp
+        android/app/src/main/cpp/gles3_render_device.cpp
+    )
+    target_include_directories(a3d_android PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/android/app/src/main/cpp
+    )
+    target_compile_features(a3d_android PRIVATE cxx_std_17)
+    target_compile_options(a3d_android PRIVATE -Wall -Wextra -Wpedantic)
+    find_library(A3D_LOG_LIBRARY log REQUIRED)
+    find_library(A3D_GLES_LIBRARY GLESv3 REQUIRED)
+    find_library(A3D_ANDROID_LIBRARY android REQUIRED)
+    target_link_libraries(a3d_android PRIVATE
+        A3D::Engine ${A3D_GLES_LIBRARY} ${A3D_LOG_LIBRARY} ${A3D_ANDROID_LIBRARY}
+    )
+endif()
+
+if(A3D_BUILD_TESTS AND NOT ANDROID)
     enable_testing()
     add_executable(a3d_core_tests tests/core_tests.cpp)
     target_link_libraries(a3d_core_tests PRIVATE A3D::Engine)
