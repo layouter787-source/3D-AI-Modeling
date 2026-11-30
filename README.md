@@ -2,26 +2,25 @@
 
 This branch is the independent foundation of a native 3D engine for Android. The engine is authored in C++17 and is intentionally portable: the core library and its tests compile on a desktop host without Android, OpenGL, Vulkan, or third-party runtime dependencies.
 
-## Initial architecture
+## Architecture
 
-Application / Android (Kotlin + JNI) -> Engine Runtime -> Scene and Component Model -> Core Math and Handles -> Rendering / Assets / Physics -> Platform and GPU Drivers (Android NDK / Vulkan / GLES).
+Android/Kotlin input adapters -> bounded native input queue -> editor tools and camera controls -> scene/geometry -> render-device contract -> platform GPU driver.
 
-Scene data remains independent from graphics API calls. The same scene model can be used by editor tools, importers, simulation and future render backends.
+The core owns scene data and math independently of the Android UI and graphics API. This lets the same document and viewport logic be tested on a desktop host.
 
-## Implemented in this foundation
+## Implemented
 
 - C++17 static library with a public A3D::Engine CMake target.
-- Explicit result/error values for recoverable engine operations.
-- Vector, quaternion and column-major 4x4 matrix mathematics.
-- Generation-checked entity handles to reject stale references.
-- Scene hierarchy with cycle prevention and world-transform evaluation.
+- Result/error handling, generation-safe entity/resource handles, and scene hierarchy.
+- Vector, quaternion and column-major matrix mathematics.
 - Mesh-renderer, camera and light component data contracts.
+- Indexed triangle meshes, validation, normal reconstruction, bounds, and primitive generators.
+- Typed resource pool, editor command history and a backend-neutral render-device interface.
+- Project metadata and versioned .a3d archive with relative asset catalog.
+- Typed pointer, scroll and keyboard events through a bounded thread-safe queue.
+- Orbit viewport camera with pan, orbit, zoom, view and perspective matrices.
 - Engine lifecycle and bounded fixed-step frame accumulator.
-- Typed resource pool, editor command history, and backend-neutral render-device contract.
-- Indexed triangle meshes with validation, normal reconstruction and bounds.
-- Primitive generators for cubes, planes, UV spheres, cylinders and cones.
-- Versioned .a3d project document with project settings and a validated relative asset catalog.
-- Host-side tests for math, hierarchy, geometry, resource safety, command history, renderer contract, project archives and lifecycle.
+- Host-side CMake tests for core, project archive and interaction/camera behavior.
 
 ## Build and test
 
@@ -37,6 +36,6 @@ The architecture is informed by Godot's published separation between core facili
 
 The current .a3d version 1 archive stores project metadata, basic settings and a relative asset catalog. It does not yet serialize the full scene graph, geometry payloads, materials or editor state. Its checksum detects accidental corruption; it is not a cryptographic signature or a security boundary.
 
-## Scope boundary
+## Remaining work
 
-This is an evolving engine foundation, not a finished renderer or a complete 3D editor. Concrete Vulkan/OpenGL ES drivers, GPU resource lifetime, materials and shaders, scene/entity serialization, input routing, asynchronous asset loading, physics, animation, import/export, and Android Kotlin/JNI integration remain to be implemented.
+Concrete Vulkan/OpenGL ES drivers, GPU resource lifetime, materials and shaders, full scene/entity serialization, input-to-editor gesture mapping, asynchronous asset loading, physics, animation, import/export, Android Kotlin/JNI integration and app UI are not yet implemented.

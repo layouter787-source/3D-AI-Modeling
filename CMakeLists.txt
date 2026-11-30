@@ -36,4 +36,8 @@ if(A3D_BUILD_TESTS)
     add_executable(a3d_project_tests tests/project_tests.cpp)
     target_link_libraries(a3d_project_tests PRIVATE A3D::Engine)
     add_test(NAME a3d_project_tests COMMAND a3d_project_tests)
+
+    add_executable(a3d_interaction_tests tests/interaction_tests.cpp)
+    target_link_libraries(a3d_interaction_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_interaction_tests COMMAND a3d_interaction_tests)
 endif()
