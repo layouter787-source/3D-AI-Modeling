@@ -1,39 +1,30 @@
 # AI Modeling 3D — Engine Core
 
-This branch is the independent foundation of a native 3D engine for Android. The engine is authored in C++17 and is intentionally portable: the core library and its tests compile on a desktop host without Android, OpenGL, Vulkan, or third-party runtime dependencies.
+This branch is the independent foundation of a native 3D engine for Android. The engine is authored in C++17 and remains portable: its core library and tests compile on a desktop host without Android, OpenGL, Vulkan or third-party runtime dependencies.
 
-## Initial architecture
+## Implemented foundation
 
-- Application and Android adapter (Kotlin + JNI): integration layer, added after the portable core.
-- Engine runtime: lifecycle and bounded frame clock.
-- Scene and component model: generation-safe entities, hierarchy and transforms.
-- Core math and handles: vectors, quaternions, matrices and stable identifiers.
-- Rendering, assets and physics: independent subsystems to be added behind interfaces.
-- Platform and GPU drivers: Android NDK, Vulkan and OpenGL ES integration layer.
-
-Scene data is independent from graphics API calls. This allows editor tools, importers and simulation to use the same scene model without depending on a particular GPU backend.
-
-## Implemented in this foundation
-
-- C++17 static library with a public A3D::Engine CMake target.
-- Explicit result and error values for recoverable engine operations.
+- C++17 static library exposed as A3D::Engine through CMake.
+- Explicit Result and EngineError values for recoverable failures.
 - Vector, quaternion and column-major 4x4 matrix mathematics.
 - Generation-checked entity handles that reject stale references.
 - Scene hierarchy with cycle prevention and world-transform evaluation.
-- Initial mesh-renderer, camera and light component data contracts.
+- Mesh-renderer, camera and light component data contracts.
+- Indexed triangle meshes with validation, normal reconstruction and axis-aligned bounds.
+- Primitive generators for cube, plane, UV sphere, cylinder and cone.
 - Engine lifecycle and bounded fixed-step frame accumulator.
-- Host-side tests for math, hierarchy, handle safety and lifecycle transitions.
+- Host-side tests for math, scene safety, geometry and lifecycle.
 
 ## Build and test
 
-Run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-Then: cmake --build build --config Release
-Then: ctest --test-dir build --output-on-failure
+Run cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+Then cmake --build build --config Release
+Then ctest --test-dir build --output-on-failure
 
 ## Design references
 
-The architecture is informed by the Godot Engine's published separation between core facilities, scene organization, subsystem servers, platform drivers and engine lifecycle. This repository does not embed Godot, link against it, or copy its source files. The APIs and implementation here are original to AI Modeling 3D.
+The architecture is informed by the Godot Engine's published separation between core facilities, scene organization, subsystem servers, platform drivers and engine lifecycle. Godot is a reference for architecture only: this branch does not embed or link against Godot and does not copy its source code. All AI Modeling 3D APIs and implementations here are original.
 
-## Scope boundary
+## Scope
 
-This is the first engine foundation, not a finished renderer or a complete 3D editor. GPU resource management, mesh storage and topology, material graphs, scene serialization, input routing, asynchronous asset loading, undo and redo, physics, animation, and Android JNI integration remain explicit next modules rather than placeholder implementations.
+This is an engine foundation, not a finished renderer or a complete editor. GPU resource management, material graphs, scene serialization, input routing, asynchronous asset loading, undo/redo, physics, animation, and Android JNI integration remain explicit next modules.
