@@ -8,6 +8,8 @@ add_library(a3d_engine STATIC
     engine/src/geometry/mesh.cpp
     engine/src/project/project_document.cpp
     engine/src/runtime/engine.cpp
+    engine/src/serialization/binary_io.cpp
+    engine/src/serialization/scene_serializer.cpp
 )
 add_library(A3D::Engine ALIAS a3d_engine)
 
@@ -59,4 +61,8 @@ if(A3D_BUILD_TESTS AND NOT ANDROID)
     add_executable(a3d_interaction_tests tests/interaction_tests.cpp)
     target_link_libraries(a3d_interaction_tests PRIVATE A3D::Engine)
     add_test(NAME a3d_interaction_tests COMMAND a3d_interaction_tests)
+
+    add_executable(a3d_scene_serialization_tests tests/scene_serialization_tests.cpp)
+    target_link_libraries(a3d_scene_serialization_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_scene_serialization_tests COMMAND a3d_scene_serialization_tests)
 endif()
