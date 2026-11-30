@@ -4,13 +4,13 @@ Aplicação Android independente de modelação 3D para telemóvel e tablet. Est
 
 ## Primeira versão
 
-A app é construída do zero com Android View e Canvas, sem biblioteca de editor externa. Inclui uma viewport 2.5D leve com grelha e eixos, cubo, esfera, cilindro e cone, seleção por toque, câmara orbitável por arrasto, modos mover/rodar/escala, duplicação, apagar, undo, cores, AMATCH AI local, wireframe, sólido com wireframe, seleção de objeto/vértice/aresta/face e operações de malha como extrude, bevel, inset, subdivide, mirror, triangulate e smooth.
+A app é construída do zero com Android View e OpenGL ES. Inclui viewport 3D com perspectiva e profundidade, grelha, câmara orbital, pinch-to-zoom, cubo, esfera, cilindro e cone, seleção, mover/rodar/escala por toque, duplicação, apagar, undo, wireframe, sólido com wireframe e operações iniciais de malha como extrude, bevel e subdivide.
 
-A renderização está isolada em `EditorView.java` e o domínio de objetos está em `SceneObject.java`, deixando espaço para substituir a viewport por OpenGL ES/WebGL nativo quando a base de edição estiver validada em dispositivos.
+A renderização está isolada em `GLSceneView.java` e o domínio de objetos está em `SceneObject.java`. A camada `AiClient.java` normaliza os providers Gemini, GPT, Claude, NVIDIA NIM, Grok e Tripo.
 
 ## AMATCH AI por API
 
-O botão `AI` abre a configuração integrada. O utilizador introduz a sua API key, escolhe `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4.1` ou `o4-mini` e descreve a operação. A app faz uma chamada HTTPS assíncrona à API de chat, converte a resposta num comando de cena e mantém a operação local disponível quando não existe chave. A chave fica apenas nas preferências locais do Android e nunca é exportada para o JSON da cena.
+O botão `CHAT` abre um chat com provider, API key e modelo. Sem provider e API key o chat fica bloqueado: não existe modo local de IA. As respostas são JSON estruturado, validadas e só depois convertidas em operações da cena. Tripo é tratado como geração assíncrona de asset 3D, não como chat.
 
 ## Build
 
