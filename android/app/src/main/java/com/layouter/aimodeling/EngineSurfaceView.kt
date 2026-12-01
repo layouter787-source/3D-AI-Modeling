@@ -50,6 +50,11 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
         NativeBridge.nativeFrame(delta)
     }
 
+    /** Zooms the orbit camera by the same units a pinch gesture uses; positive zooms in. */
+    fun zoomBy(steps: Float) {
+        queueEvent { NativeBridge.nativeZoom(steps) }
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {

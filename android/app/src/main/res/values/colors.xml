@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="surface_base">#14171B</color>
+    <color name="surface_panel">#E61B2027</color>
+    <color name="panel_stroke">#33FFFFFF</color>
+    <color name="accent">#6EA8FE</color>
+    <color name="accent_soft">#336EA8FE</color>
+    <color name="on_surface">#E6EAF0</color>
+    <color name="on_surface_dim">#8B95A3</color>
+    <color name="on_surface_disabled">#4DE6EAF0</color>
+    <color name="ripple">#33FFFFFF</color>
+</resources>

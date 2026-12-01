@@ -1,48 +1,26 @@
 package com.layouter.aimodeling
 
 import android.app.Activity
-import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.TextView
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 
 class MainActivity : Activity() {
     private lateinit var viewport: EngineSurfaceView
+    private val editorState = EditorState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(20, 23, 27))
-        }
-
         viewport = EngineSurfaceView(this)
-        root.addView(
-            viewport,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
+        setContentView(EditorUi(this, editorState, viewport).build())
+        enterImmersiveMode()
+    }
 
-        val title = TextView(this).apply {
-            text = "AI MODELING 3D   •   ENGINE CORE"
-            textSize = 12f
-            setTextColor(Color.rgb(225, 230, 236))
-            setPadding(18, 10, 18, 10)
-            setBackgroundColor(0xCC20262D.toInt())
-        }
-        val titleParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        ).apply {
-            topMargin = 14
-        }
-        root.addView(title, titleParams)
-        setContentView(root)
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enterImmersiveMode()
     }
 
     override fun onResume() {
@@ -53,5 +31,24 @@ class MainActivity : Activity() {
     override fun onPause() {
         if (::viewport.isInitialized) viewport.onPause()
         super.onPause()
+    }
+
+    // Gives the viewport the whole screen; system bars come back with an edge swipe.
+    @Suppress("DEPRECATION")
+    private fun enterImmersiveMode() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.systemBars())
+                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+        }
     }
 }

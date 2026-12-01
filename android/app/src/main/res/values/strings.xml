@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="header_title">AI Modeling 3D</string>
+    <string name="header_subtitle">Untitled scene</string>
+    <string name="tool_select">Select</string>
+    <string name="tool_move">Move</string>
+    <string name="tool_rotate">Rotate</string>
+    <string name="tool_scale">Scale</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_zoom_in">Zoom in</string>
+    <string name="action_zoom_out">Zoom out</string>
+    <string name="hint_navigation">One finger orbits · two fingers pan and zoom</string>
+</resources>

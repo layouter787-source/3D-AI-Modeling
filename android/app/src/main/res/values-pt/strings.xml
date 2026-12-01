@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="header_title">AI Modeling 3D</string>
+    <string name="header_subtitle">Cena sem título</string>
+    <string name="tool_select">Selecionar</string>
+    <string name="tool_move">Mover</string>
+    <string name="tool_rotate">Rodar</string>
+    <string name="tool_scale">Escalar</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="action_redo">Refazer</string>
+    <string name="action_zoom_in">Aproximar</string>
+    <string name="action_zoom_out">Afastar</string>
+    <string name="hint_navigation">Um dedo roda a vista · dois dedos movem e aproximam</string>
+</resources>
