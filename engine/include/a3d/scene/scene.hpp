@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -36,12 +37,20 @@ struct EntityData {
 
 class Scene {
 public:
+    // Pass as child_index to append a child at the end of its parent's child list.
+    static constexpr std::size_t append_index=std::numeric_limits<std::size_t>::max();
     explicit Scene(std::string name="Scene");
     const std::string& name() const noexcept { return name_; }
     void set_name(std::string name);
     EntityId create_entity(std::string name="Entity");
     Result<void> destroy_entity(EntityId entity);
     Result<void> set_parent(EntityId child,EntityId parent);
+    // Like set_parent, but inserts at child_index (clamped) and also reorders within the same parent.
+    Result<void> set_parent(EntityId child,EntityId parent,std::size_t child_index);
+    // Re-creates a destroyed entity under its original handle. Only valid while its slot is still in the
+    // state destroy_entity left it in, which holds when an undo stack is unwound in order.
+    // Parent and child links in `data` are ignored; callers re-link through set_parent.
+    Result<void> restore_entity(EntityId entity,EntityData data);
     Result<void> set_local_transform(EntityId entity,const Transform& transform);
     Result<Mat4> world_matrix(EntityId entity) const;
     Result<void> set_mesh_renderer(EntityId entity,MeshRendererComponent component);

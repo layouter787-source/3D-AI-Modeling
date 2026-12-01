@@ -33,6 +33,25 @@ Result<void> Scene::destroy_entity(EntityId entity) {
 }
 
 Result<void> Scene::set_parent(EntityId child_id,EntityId parent_id) {
+    return set_parent(child_id,parent_id,append_index);
+}
+
+Result<void> Scene::restore_entity(EntityId entity,EntityData data) {
+    if(!entity.valid()||entity.index>=slots_.size())
+        return Result<void>::failure(ErrorCode::InvalidHandle,"Entity handle does not refer to an existing slot");
+    Slot& slot=slots_[entity.index];
+    std::uint32_t expected=entity.generation+1;
+    if(expected==0) expected=1;
+    if(slot.alive||slot.generation!=expected)
+        return Result<void>::failure(ErrorCode::InvalidState,"Entity slot is not in the state required to restore this handle");
+    data.parent={}; data.children.clear();
+    slot.data=std::move(data); slot.alive=true; slot.generation=entity.generation;
+    free_indices_.erase(std::remove(free_indices_.begin(),free_indices_.end(),entity.index),free_indices_.end());
+    ++alive_count_;
+    return Result<void>::success();
+}
+
+Result<void> Scene::set_parent(EntityId child_id,EntityId parent_id,std::size_t child_index) {
     EntityData* child=find(child_id);
     if(child==nullptr) return Result<void>::failure(ErrorCode::InvalidHandle,"Child entity handle is stale or invalid");
     if(parent_id.valid()&&find(parent_id)==nullptr)
@@ -40,9 +59,13 @@ Result<void> Scene::set_parent(EntityId child_id,EntityId parent_id) {
     if(child_id==parent_id) return Result<void>::failure(ErrorCode::HierarchyCycle,"An entity cannot be its own parent");
     if(parent_id.valid()&&is_ancestor(child_id,parent_id))
         return Result<void>::failure(ErrorCode::HierarchyCycle,"Parent assignment would create a hierarchy cycle");
-    if(child->parent==parent_id) return Result<void>::success();
+    if(child->parent==parent_id&&child_index==append_index) return Result<void>::success();
     detach_from_parent(child_id,*child); child->parent=parent_id;
-    if(parent_id.valid()) find(parent_id)->children.push_back(child_id);
+    if(parent_id.valid()) {
+        auto& siblings=find(parent_id)->children;
+        const std::size_t position=std::min(child_index,siblings.size());
+        siblings.insert(siblings.begin()+static_cast<std::ptrdiff_t>(position),child_id);
+    }
     return Result<void>::success();
 }
 
