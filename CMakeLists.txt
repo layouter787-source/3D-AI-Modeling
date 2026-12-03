@@ -8,6 +8,7 @@ add_library(a3d_engine STATIC
     engine/src/geometry/mesh.cpp
     engine/src/project/project_document.cpp
     engine/src/editor/scene_commands.cpp
+    engine/src/math/geometry.cpp
     engine/src/runtime/engine.cpp
     engine/src/serialization/binary_io.cpp
     engine/src/serialization/scene_serializer.cpp
@@ -70,4 +71,8 @@ if(A3D_BUILD_TESTS AND NOT ANDROID)
     add_executable(a3d_scene_command_tests tests/scene_command_tests.cpp)
     target_link_libraries(a3d_scene_command_tests PRIVATE A3D::Engine)
     add_test(NAME a3d_scene_command_tests COMMAND a3d_scene_command_tests)
+
+    add_executable(a3d_math_geometry_tests tests/math_geometry_tests.cpp)
+    target_link_libraries(a3d_math_geometry_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_math_geometry_tests COMMAND a3d_math_geometry_tests)
 endif()

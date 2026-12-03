@@ -3,12 +3,13 @@
 ## Layering and ownership
 
 - Core: errors, generation-safe handles, resource pools. No Android or graphics API dependencies.
-- Math: vectors, quaternions and column-major matrices.
+- Math: vectors, quaternions, column-major matrices, rays, planes, intersection tests, matrix inversion and screen projection (conventions: ADR-003).
 - Input: typed pointer, scroll and key events enter a bounded thread-safe queue. Platform coordinates remain screen pixels until the viewport adapter maps them.
 - Camera: editor orbit/pan/zoom behavior and view/projection matrices, independent from Android gesture recognizers.
 - Geometry: indexed triangle mesh data, validation, bounds, normal reconstruction and procedural primitives.
 - Scene: entity identity, component data, parent/child relationships and world transforms.
-- Editor: reversible edit-command history. UI submits commands; it does not mutate mesh buffers directly.
+- Editor: reversible edit-command history plus concrete scene commands (transform, rename, create, delete, reparent, grouped actions). Undo restores entities under their original handles. UI submits commands; it does not mutate mesh buffers directly.
+- Serialization: shared binary codec and the versioned scene format (see SCENE_FORMAT.md, ADR-004).
 - Projects: versioned A3D project metadata and asset-catalog archive. Version 1 is not full scene serialization.
 - Rendering: backend contract with frame packets and mesh uploads. Concrete Vulkan and OpenGL ES drivers are separate platform modules.
 - Runtime: engine lifecycle and bounded fixed-step scheduling.
