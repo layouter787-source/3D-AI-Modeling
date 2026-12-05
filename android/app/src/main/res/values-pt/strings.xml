@@ -9,6 +9,8 @@
     <string name="action_undo">Desfazer</string>
     <string name="action_redo">Refazer</string>
     <string name="action_zoom_in">Aproximar</string>
+    <string name="action_add_cube">Adicionar cubo</string>
+    <string name="action_delete">Apagar</string>
     <string name="action_zoom_out">Afastar</string>
-    <string name="hint_navigation">Um dedo roda a vista · dois dedos movem e aproximam</string>
+    <string name="hint_navigation">Toque seleciona · um dedo roda a vista · dois dedos movem e aproximam</string>
 </resources>

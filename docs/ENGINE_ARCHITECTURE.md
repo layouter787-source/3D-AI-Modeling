@@ -9,6 +9,7 @@
 - Geometry: indexed triangle mesh data, validation, bounds, normal reconstruction and procedural primitives.
 - Scene: entity identity, component data, parent/child relationships and world transforms.
 - Editor: reversible edit-command history plus concrete scene commands (transform, rename, create, delete, reparent, grouped actions). Undo restores entities under their original handles. UI submits commands; it does not mutate mesh buffers directly.
+- Editor session: portable editing state (selection, undoable add/delete/transform, click picking, draw list). Front ends such as the Android JNI layer only forward calls to it.
 - Serialization: shared binary codec and the versioned scene format (see SCENE_FORMAT.md, ADR-004).
 - Projects: versioned A3D project metadata and asset-catalog archive. Version 1 is not full scene serialization.
 - Rendering: backend contract with frame packets and mesh uploads. Concrete Vulkan and OpenGL ES drivers are separate platform modules.

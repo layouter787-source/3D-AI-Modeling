@@ -3,8 +3,9 @@ package com.layouter.aimodeling
 internal enum class EditorTool { SELECT, MOVE, ROTATE, SCALE }
 
 /**
- * UI-side editor state. It only tracks what the interface needs to draw itself.
- * The native engine does not consume the active tool or the history flags yet.
+ * UI-side editor state. The history and selection flags mirror the native editor session and are
+ * refreshed from it after every action. The active tool is tracked here only: the native engine
+ * does not act on it yet.
  */
 internal class EditorState {
     var activeTool: EditorTool = EditorTool.SELECT
@@ -12,6 +13,8 @@ internal class EditorState {
     var canUndo: Boolean = false
         private set
     var canRedo: Boolean = false
+        private set
+    var hasSelection: Boolean = false
         private set
 
     private val listeners = mutableListOf<() -> Unit>()
@@ -26,10 +29,15 @@ internal class EditorState {
         notifyChanged()
     }
 
-    fun setHistory(canUndo: Boolean, canRedo: Boolean) {
-        if (canUndo == this.canUndo && canRedo == this.canRedo) return
-        this.canUndo = canUndo
-        this.canRedo = canRedo
+    /** Applies the bit flags returned by [NativeBridge.nativeEditorStatus]. */
+    fun applyNativeStatus(status: Int) {
+        val undo = (status and NativeBridge.STATUS_CAN_UNDO) != 0
+        val redo = (status and NativeBridge.STATUS_CAN_REDO) != 0
+        val selection = (status and NativeBridge.STATUS_HAS_SELECTION) != 0
+        if (undo == canUndo && redo == canRedo && selection == hasSelection) return
+        canUndo = undo
+        canRedo = redo
+        hasSelection = selection
         notifyChanged()
     }
 

@@ -3,6 +3,7 @@ package com.layouter.aimodeling
 import android.content.Context
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import kotlin.math.hypot
 import kotlin.math.ln
 
@@ -13,6 +14,15 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
     private var previousCenterY = 0f
     private var previousSpan = 0f
     private var previousFrameNanos = 0L
+
+    // A tap is a short single-finger touch that never moves beyond the system touch slop.
+    private val tapSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private var tapCandidate = false
+    private var downX = 0f
+    private var downY = 0f
+
+    /** Called on the UI thread with the pixel position of a tap. */
+    var onTap: ((Float, Float) -> Unit)? = null
 
     init {
         setEGLContextClientVersion(3)
@@ -60,9 +70,13 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
             MotionEvent.ACTION_DOWN -> {
                 previousX = event.x
                 previousY = event.y
+                downX = event.x
+                downY = event.y
+                tapCandidate = true
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                tapCandidate = false
                 updateTwoFingerBaseline(event)
                 return true
             }
@@ -84,9 +98,18 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
                 } else {
                     val x = event.x
                     val y = event.y
-                    NativeBridge.nativeOrbit(x - previousX, y - previousY)
-                    previousX = x
-                    previousY = y
+                    if (tapCandidate) {
+                        // Hold the camera still until the finger clearly moves, so a tap does not orbit.
+                        if (hypot((x - downX).toDouble(), (y - downY).toDouble()) > tapSlop) {
+                            tapCandidate = false
+                            previousX = x
+                            previousY = y
+                        }
+                    } else {
+                        NativeBridge.nativeOrbit(x - previousX, y - previousY)
+                        previousX = x
+                        previousY = y
+                    }
                 }
                 return true
             }
@@ -98,7 +121,17 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
                 }
                 return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
+            MotionEvent.ACTION_UP -> {
+                val isTap = tapCandidate &&
+                    event.eventTime - event.downTime <= ViewConfiguration.getLongPressTimeout()
+                tapCandidate = false
+                if (isTap) onTap?.invoke(event.x, event.y)
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                tapCandidate = false
+                return true
+            }
         }
         return true
     }

@@ -48,6 +48,7 @@ internal class EditorUi(
     private val toolButtons = LinkedHashMap<EditorTool, ImageButton>()
     private lateinit var undoButton: ImageButton
     private lateinit var redoButton: ImageButton
+    private lateinit var deleteButton: ImageButton
     private lateinit var toolChip: TextView
     private lateinit var hintChip: TextView
     private var hintDismissed = false
@@ -74,6 +75,7 @@ internal class EditorUi(
         overlay.addView(buildHistoryPanel(), cornerParams(Gravity.TOP or Gravity.END))
         overlay.addView(buildToolRail(), cornerParams(Gravity.START or Gravity.CENTER_VERTICAL))
         overlay.addView(buildZoomPanel(), cornerParams(Gravity.BOTTOM or Gravity.END))
+        overlay.addView(buildActionsPanel(), cornerParams(Gravity.BOTTOM or Gravity.START))
 
         toolChip = chip()
         overlay.addView(toolChip, cornerParams(Gravity.TOP or Gravity.CENTER_HORIZONTAL))
@@ -88,8 +90,14 @@ internal class EditorUi(
             false
         }
 
+        viewport.onTap = { x, y ->
+            NativeBridge.nativePick(x, y)
+            syncFromNative()
+        }
+
         state.addListener { refresh() }
         refresh()
+        syncFromNative()
         return root
     }
 
@@ -127,7 +135,8 @@ internal class EditorUi(
     private fun buildHistoryPanel(): View {
         undoButton = iconButton(R.drawable.ic_undo, R.string.action_undo)
         redoButton = iconButton(R.drawable.ic_redo, R.string.action_redo)
-        // Disabled until the native command history is exposed through the JNI bridge.
+        undoButton.setOnClickListener { runEdit { NativeBridge.nativeUndo() } }
+        redoButton.setOnClickListener { runEdit { NativeBridge.nativeRedo() } }
         return panel(LinearLayout.HORIZONTAL).apply {
             addView(undoButton)
             addView(redoButton)
@@ -159,10 +168,31 @@ internal class EditorUi(
         }
     }
 
+    private fun buildActionsPanel(): View {
+        val addButton = iconButton(R.drawable.ic_add, R.string.action_add_cube)
+        deleteButton = iconButton(R.drawable.ic_delete, R.string.action_delete)
+        addButton.setOnClickListener { runEdit { NativeBridge.nativeAddCube() } }
+        deleteButton.setOnClickListener { runEdit { NativeBridge.nativeDeleteSelected() } }
+        return panel(LinearLayout.HORIZONTAL).apply {
+            addView(addButton)
+            addView(deleteButton)
+        }
+    }
+
+    private fun runEdit(action: () -> Boolean) {
+        action()
+        syncFromNative()
+    }
+
+    private fun syncFromNative() {
+        state.applyNativeStatus(NativeBridge.nativeEditorStatus())
+    }
+
     private fun refresh() {
         for ((tool, button) in toolButtons) button.isActivated = tool == state.activeTool
         undoButton.isEnabled = state.canUndo
         redoButton.isEnabled = state.canRedo
+        deleteButton.isEnabled = state.hasSelection
     }
 
     private fun showToolChip(labelRes: Int) {

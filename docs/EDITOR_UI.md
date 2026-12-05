@@ -11,14 +11,23 @@ default; Portuguese lives in `values-pt`.
 - Touch targets: 48dp. Every icon button has a content description and a tooltip.
 
 ## What is wired to the engine
-- One finger orbits, two fingers pan and zoom (existing JNI calls).
-- Zoom in and zoom out buttons call `nativeZoom` on the GL thread.
+All of these go through `EditorSession` (portable C++, tested on desktop); the JNI layer only forwards calls.
+- Orbit, pan and zoom: one finger orbits, two fingers pan and zoom, plus zoom buttons.
+- Tap an object to select it (oriented bounding box picking); tap empty space to clear. The selected object is drawn in the accent color.
+- Add cube: creates a cube as one undoable action and selects it.
+- Delete: removes the selected object and its children as one undoable action. Disabled with no selection.
+- Undo and Redo: buttons enable and disable from the native history state. Selection returns with a restored object.
 
 ## What is UI only, not yet connected
 - Select, Move, Rotate and Scale: the active tool is tracked in `EditorState` and highlighted, but the
-  viewport does not act on it yet (needs picking and gizmos in the engine, then JNI).
-- Undo and Redo: shown disabled. The C++ `CommandHistory` and scene commands exist, but are not exposed through JNI.
+  viewport does not act on it yet (needs gizmos on top of the existing picking and transform commands).
+- Only the cube mesh exists as a drawable asset, so Add creates cubes only.
 
 ## Verification status
-Kotlin compiles against the Android 34 API with warnings as errors. Resource linking (aapt), the APK build
-and the on-device look have not been verified in this environment; check them on the CI build and a device.
+- Editing logic (`EditorSession`) is covered by `tests/editor_session_tests.cpp` and runs under ASan and UBSan.
+- `jni_bridge.cpp` was syntax and type checked on desktop with the OpenJDK `jni.h` and a stub `android/log.h`
+  (no warnings with `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`). It has not been built with the NDK or run.
+- Kotlin compiles against the Android 34 API with warnings as errors. A script confirmed that every `external`
+  function has a matching JNI symbol with the same argument and return types.
+- Resource linking (aapt), the APK build and the on-device look and touch feel have not been verified in this
+  environment; check them on the CI build and a device.
