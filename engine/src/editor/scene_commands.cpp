@@ -89,6 +89,10 @@ Result<void> CreateEntityCommand::apply() {
             const auto linked = scene_.set_parent(id, parent_);
             if (!linked) { (void)scene_.destroy_entity(id); return linked; }
         }
+        if (initial_mesh_) {
+            const auto configured = scene_.set_mesh_renderer(id, *initial_mesh_);
+            if (!configured) { (void)scene_.destroy_entity(id); return configured; }
+        }
         id_ = id;
         created_ = true;
         return Result<void>::success();

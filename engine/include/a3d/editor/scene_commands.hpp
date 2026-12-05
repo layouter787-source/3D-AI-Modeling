@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include "a3d/core/result.hpp"
@@ -45,6 +46,8 @@ public:
     const char* name() const noexcept override { return "Create Entity"; }
     Result<void> apply() override;
     Result<void> undo() override;
+    // Optional: the new entity starts with this mesh renderer. Call before the command is executed.
+    void set_initial_mesh_renderer(MeshRendererComponent component) { initial_mesh_ = component; }
     // Valid after the first successful apply; stays the same across undo and redo.
     EntityId entity() const noexcept { return id_; }
 private:
@@ -52,6 +55,7 @@ private:
     std::string name_;
     EntityId parent_, id_;
     EntityData snapshot_;
+    std::optional<MeshRendererComponent> initial_mesh_;
     bool created_{false};
 };
 

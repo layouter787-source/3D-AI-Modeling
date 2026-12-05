@@ -7,6 +7,7 @@ add_library(a3d_engine STATIC
     engine/src/scene/scene.cpp
     engine/src/geometry/mesh.cpp
     engine/src/project/project_document.cpp
+    engine/src/editor/editor_session.cpp
     engine/src/editor/scene_commands.cpp
     engine/src/math/geometry.cpp
     engine/src/runtime/engine.cpp
@@ -75,4 +76,8 @@ if(A3D_BUILD_TESTS AND NOT ANDROID)
     add_executable(a3d_math_geometry_tests tests/math_geometry_tests.cpp)
     target_link_libraries(a3d_math_geometry_tests PRIVATE A3D::Engine)
     add_test(NAME a3d_math_geometry_tests COMMAND a3d_math_geometry_tests)
+
+    add_executable(a3d_editor_session_tests tests/editor_session_tests.cpp)
+    target_link_libraries(a3d_editor_session_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_editor_session_tests COMMAND a3d_editor_session_tests)
 endif()
