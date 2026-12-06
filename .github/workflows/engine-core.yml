@@ -20,3 +20,17 @@ jobs:
         run: cmake --build build --config Release --parallel 2
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Configure CMake with AddressSanitizer and UndefinedBehaviorSanitizer
+        run: >
+          cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DA3D_BUILD_TESTS=ON
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all"
+      - name: Build engine core
+        run: cmake --build build-san --parallel 2
+      - name: Run tests under sanitizers
+        run: ctest --test-dir build-san --output-on-failure
