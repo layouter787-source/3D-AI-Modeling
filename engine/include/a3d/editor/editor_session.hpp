@@ -16,6 +16,15 @@ namespace a3d {
 // Returns the local-space bounds of a mesh asset, or nullopt when the asset is unknown.
 using MeshBoundsProvider = std::function<std::optional<Aabb>(std::uint64_t mesh_asset)>;
 
+enum class EditorTool { Select, Move, Rotate, Scale };
+enum class GizmoAxis { None, X, Y, Z };
+
+// One piece of the transform gizmo, drawn like any other mesh (a stretched cube).
+struct GizmoDrawItem {
+    Mat4 world{Mat4::identity()};
+    Vec3 color{1.0F, 1.0F, 1.0F};
+};
+
 struct EditorDrawItem {
     EntityId entity;
     std::uint64_t mesh_asset{0};
@@ -62,15 +71,49 @@ public:
     // Visible mesh entities with their world matrices, in scene order.
     std::vector<EditorDrawItem> draw_list() const;
 
+    // ---- Transform gizmo --------------------------------------------------------------------
+    // Only the Move tool has a gizmo so far; Rotate and Scale show none. The gizmo sits on the selected
+    // entity, keeps a constant size on screen, and moves it along a world axis. While a drag is in
+    // progress the entity follows the finger directly; ending the drag records ONE undoable move.
+    void set_tool(EditorTool tool);
+    EditorTool tool() const noexcept { return tool_; }
+    // Empty unless the Move tool is active and something is selected.
+    std::vector<GizmoDrawItem> gizmo_draw_list(const Mat4& view) const;
+    // Tries to grab a gizmo axis under the pixel. True when a drag started. Axes that point almost
+    // along the view direction cannot be dragged meaningfully and are skipped.
+    Result<bool> gizmo_begin(const Mat4& view, const Mat4& projection, float x_pixels, float y_pixels,
+                             float viewport_width, float viewport_height);
+    Result<void> gizmo_drag(const Mat4& view, const Mat4& projection, float x_pixels, float y_pixels,
+                            float viewport_width, float viewport_height);
+    // Commits the drag as a single history entry (nothing is recorded if the entity did not move).
+    Result<void> gizmo_end();
+    // Puts the entity back where it was when the drag began.
+    void gizmo_cancel();
+    bool gizmo_dragging() const noexcept { return drag_.has_value(); }
+    GizmoAxis gizmo_active_axis() const noexcept { return drag_ ? drag_->axis : GizmoAxis::None; }
+
     const Scene& scene() const noexcept { return scene_; }
 
 private:
+    struct Drag {
+        EntityId entity;
+        GizmoAxis axis{GizmoAxis::None};
+        Vec3 axis_world;
+        Vec3 start_world_position;
+        float start_parameter{0.0F};
+        Transform start_transform;
+        std::optional<Mat4> parent_inverse;  // Set when the entity has a parent.
+    };
+
     std::string unique_name(const std::string& base) const;
+    Result<void> reject_during_drag() const;
 
     Scene& scene_;
     MeshBoundsProvider bounds_;
     CommandHistory history_;
     EntityId selected_;
+    EditorTool tool_{EditorTool::Select};
+    std::optional<Drag> drag_;
 };
 
 } // namespace a3d

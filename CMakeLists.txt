@@ -80,4 +80,8 @@ if(A3D_BUILD_TESTS AND NOT ANDROID)
     add_executable(a3d_editor_session_tests tests/editor_session_tests.cpp)
     target_link_libraries(a3d_editor_session_tests PRIVATE A3D::Engine)
     add_test(NAME a3d_editor_session_tests COMMAND a3d_editor_session_tests)
+
+    add_executable(a3d_gizmo_tests tests/gizmo_tests.cpp)
+    target_link_libraries(a3d_gizmo_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_gizmo_tests COMMAND a3d_gizmo_tests)
 endif()
