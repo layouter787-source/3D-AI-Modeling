@@ -17,14 +17,18 @@ All of these go through `EditorSession` (portable C++, tested on desktop); the J
 - Add cube: creates a cube as one undoable action and selects it.
 - Delete: removes the selected object and its children as one undoable action. Disabled with no selection.
 - Undo and Redo: buttons enable and disable from the native history state. Selection returns with a restored object.
+- Move tool: with an object selected, a gizmo with three colored axes appears on it at a constant size on screen.
+  Drag an axis with one finger to move the object along that world axis; the grabbed axis turns yellow.
+  A whole drag is ONE undo step. A second finger turns the gesture into camera navigation and ends the drag.
+  An axis that points almost along the view direction cannot be grabbed.
 
 ## What is UI only, not yet connected
-- Select, Move, Rotate and Scale: the active tool is tracked in `EditorState` and highlighted, but the
-  viewport does not act on it yet (needs gizmos on top of the existing picking and transform commands).
+- Rotate and Scale: the buttons select the tool and show its name, but there is no gizmo for them yet.
+- The gizmo is drawn with stretched cubes and is depth-tested, so the object can hide part of an axis.
 - Only the cube mesh exists as a drawable asset, so Add creates cubes only.
 
 ## Verification status
-- Editing logic (`EditorSession`) is covered by `tests/editor_session_tests.cpp` and runs under ASan and UBSan.
+- Editing logic (`EditorSession`) is covered by `tests/editor_session_tests.cpp` and `tests/gizmo_tests.cpp`, and runs under ASan and UBSan.
 - `jni_bridge.cpp` was syntax and type checked on desktop with the OpenJDK `jni.h` and a stub `android/log.h`
   (no warnings with `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`). It has not been built with the NDK or run.
 - Kotlin compiles against the Android 34 API with warnings as errors. A script confirmed that every `external`

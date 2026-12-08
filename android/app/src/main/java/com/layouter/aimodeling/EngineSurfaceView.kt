@@ -21,8 +21,14 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
     private var downX = 0f
     private var downY = 0f
 
+    // True while a finger is dragging a gizmo axis; camera and tap handling stay out of the way.
+    private var gizmoActive = false
+
     /** Called on the UI thread with the pixel position of a tap. */
     var onTap: ((Float, Float) -> Unit)? = null
+
+    /** Called on the UI thread after a gizmo drag ends, so the UI can refresh the undo state. */
+    var onGizmoReleased: (() -> Unit)? = null
 
     init {
         setEGLContextClientVersion(3)
@@ -72,15 +78,21 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
                 previousY = event.y
                 downX = event.x
                 downY = event.y
-                tapCandidate = true
+                gizmoActive = NativeBridge.nativeGizmoBegin(event.x, event.y)
+                tapCandidate = !gizmoActive
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 tapCandidate = false
+                if (gizmoActive) finishGizmoDrag()  // A second finger turns the gesture into navigation.
                 updateTwoFingerBaseline(event)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (gizmoActive) {
+                    NativeBridge.nativeGizmoDrag(event.x, event.y)
+                    return true
+                }
                 if (event.pointerCount >= 2) {
                     val centerX = (event.getX(0) + event.getX(1)) * 0.5f
                     val centerY = (event.getY(0) + event.getY(1)) * 0.5f
@@ -122,6 +134,10 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
                 return true
             }
             MotionEvent.ACTION_UP -> {
+                if (gizmoActive) {
+                    finishGizmoDrag()
+                    return true
+                }
                 val isTap = tapCandidate &&
                     event.eventTime - event.downTime <= ViewConfiguration.getLongPressTimeout()
                 tapCandidate = false
@@ -130,10 +146,21 @@ internal class EngineSurfaceView(context: Context) : GLSurfaceView(context), GLS
             }
             MotionEvent.ACTION_CANCEL -> {
                 tapCandidate = false
+                if (gizmoActive) {
+                    NativeBridge.nativeGizmoCancel()
+                    gizmoActive = false
+                    onGizmoReleased?.invoke()
+                }
                 return true
             }
         }
         return true
+    }
+
+    private fun finishGizmoDrag() {
+        NativeBridge.nativeGizmoEnd()
+        gizmoActive = false
+        onGizmoReleased?.invoke()
     }
 
     private fun updateTwoFingerBaseline(event: MotionEvent) {

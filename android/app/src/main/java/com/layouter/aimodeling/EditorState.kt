@@ -4,8 +4,8 @@ internal enum class EditorTool { SELECT, MOVE, ROTATE, SCALE }
 
 /**
  * UI-side editor state. The history and selection flags mirror the native editor session and are
- * refreshed from it after every action. The active tool is tracked here only: the native engine
- * does not act on it yet.
+ * refreshed from it after every action. The active tool is mirrored to the native session by the UI;
+ * only Move has an effect in the engine so far.
  */
 internal class EditorState {
     var activeTool: EditorTool = EditorTool.SELECT

@@ -90,6 +90,7 @@ internal class EditorUi(
             false
         }
 
+        viewport.onGizmoReleased = { syncFromNative() }
         viewport.onTap = { x, y ->
             NativeBridge.nativePick(x, y)
             syncFromNative()
@@ -149,6 +150,7 @@ internal class EditorUi(
             val button = iconButton(spec.icon, spec.label)
             button.setOnClickListener {
                 state.selectTool(spec.tool)
+                NativeBridge.nativeSetTool(spec.tool.ordinal)
                 showToolChip(spec.label)
             }
             toolButtons[spec.tool] = button

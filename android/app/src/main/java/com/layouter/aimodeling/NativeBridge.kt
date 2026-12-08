@@ -25,4 +25,13 @@ internal object NativeBridge {
     // Selects the object under a viewport pixel; a miss clears the selection. True when something was hit.
     external fun nativePick(xPixels: Float, yPixels: Float): Boolean
     external fun nativeEditorStatus(): Int
+
+    // Tools and gizmo. Tool ids follow the EditorTool enum order: select, move, rotate, scale.
+    external fun nativeSetTool(tool: Int): Boolean
+    // Tries to grab a gizmo axis under the pixel; true when a drag started.
+    external fun nativeGizmoBegin(xPixels: Float, yPixels: Float): Boolean
+    external fun nativeGizmoDrag(xPixels: Float, yPixels: Float): Boolean
+    // Commits the drag as one undoable move.
+    external fun nativeGizmoEnd(): Boolean
+    external fun nativeGizmoCancel()
 }

@@ -146,6 +146,16 @@ float surface_aspect() {
 
 jboolean to_jboolean(bool value) { return value ? JNI_TRUE : JNI_FALSE; }
 
+// Camera matrices for the current surface; false while the surface has no size yet.
+bool current_camera(a3d::Mat4& view, a3d::Mat4& projection) {
+    if (g_state.surface_width == 0 || g_state.surface_height == 0) return false;
+    const auto projected = g_state.camera.projection_matrix(surface_aspect());
+    if (!projected) return false;
+    view = g_state.camera.view_matrix();
+    projection = projected.value();
+    return true;
+}
+
 // Runs an editing action under the lock; true when it succeeded.
 template <typename Action>
 jboolean run_edit(Action&& action) {
@@ -201,6 +211,9 @@ Java_com_layouter_aimodeling_NativeBridge_nativeFrame(JNIEnv*, jobject, jfloat d
             if (item.mesh_asset != kCubeAsset) continue;  // Only the cube mesh is uploaded for now.
             frame.draws.push_back({*g_state.cube_mesh, item.world, item.selected ? kSelectedColor : kObjectColor});
         }
+        // The gizmo is made of stretched cubes, drawn after the scene objects.
+        for (const a3d::GizmoDrawItem& item : g_state.session->gizmo_draw_list(frame.camera.view))
+            frame.draws.push_back({*g_state.cube_mesh, item.world, item.color});
         const auto rendered = g_state.renderer->render(frame);
         if (!rendered) log_error(rendered.error().message.c_str());
     });
@@ -268,6 +281,68 @@ Java_com_layouter_aimodeling_NativeBridge_nativePick(JNIEnv*, jobject, jfloat x_
         }
         return to_jboolean(hit.value());
     }, JNI_FALSE);
+}
+
+// ---- Tools and gizmo -------------------------------------------------------------------------
+
+// tool: 0 select, 1 move, 2 rotate, 3 scale (the order of the Kotlin EditorTool enum).
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_layouter_aimodeling_NativeBridge_nativeSetTool(JNIEnv*, jobject, jint tool) {
+    return guarded([&]() -> jboolean {
+        std::lock_guard<std::mutex> lock(g_state.mutex);
+        if (!g_state.session || tool < 0 || tool > 3) return JNI_FALSE;
+        g_state.session->set_tool(static_cast<a3d::EditorTool>(tool));
+        return JNI_TRUE;
+    }, JNI_FALSE);
+}
+
+// Tries to grab a gizmo axis under the pixel. True when a drag started.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_layouter_aimodeling_NativeBridge_nativeGizmoBegin(JNIEnv*, jobject, jfloat x_pixels, jfloat y_pixels) {
+    return guarded([&]() -> jboolean {
+        std::lock_guard<std::mutex> lock(g_state.mutex);
+        a3d::Mat4 view, projection;
+        if (!g_state.session || !current_camera(view, projection)) return JNI_FALSE;
+        const auto grabbed = g_state.session->gizmo_begin(
+            view, projection, x_pixels, y_pixels,
+            static_cast<float>(g_state.surface_width), static_cast<float>(g_state.surface_height));
+        if (!grabbed) {
+            log_error(grabbed.error().message.c_str());
+            return JNI_FALSE;
+        }
+        return to_jboolean(grabbed.value());
+    }, JNI_FALSE);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_layouter_aimodeling_NativeBridge_nativeGizmoDrag(JNIEnv*, jobject, jfloat x_pixels, jfloat y_pixels) {
+    return guarded([&]() -> jboolean {
+        std::lock_guard<std::mutex> lock(g_state.mutex);
+        a3d::Mat4 view, projection;
+        if (!g_state.session || !current_camera(view, projection)) return JNI_FALSE;
+        const auto dragged = g_state.session->gizmo_drag(
+            view, projection, x_pixels, y_pixels,
+            static_cast<float>(g_state.surface_width), static_cast<float>(g_state.surface_height));
+        if (!dragged) {
+            log_error(dragged.error().message.c_str());
+            return JNI_FALSE;
+        }
+        return JNI_TRUE;
+    }, JNI_FALSE);
+}
+
+// Commits the drag as one undoable move.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_layouter_aimodeling_NativeBridge_nativeGizmoEnd(JNIEnv*, jobject) {
+    return run_edit([](a3d::EditorSession& session) { return session.gizmo_end(); });
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_layouter_aimodeling_NativeBridge_nativeGizmoCancel(JNIEnv*, jobject) {
+    guarded_void([]() {
+        std::lock_guard<std::mutex> lock(g_state.mutex);
+        if (g_state.session) g_state.session->gizmo_cancel();
+    });
 }
 
 extern "C" JNIEXPORT jint JNICALL
