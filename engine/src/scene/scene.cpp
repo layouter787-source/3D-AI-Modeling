@@ -1,5 +1,6 @@
 #include "a3d/scene/scene.hpp"
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace a3d {
@@ -112,6 +113,18 @@ Result<void> Scene::set_light(EntityId entity,LightComponent component) {
     if(!component.color.is_finite()||component.intensity<0.0F||component.range<=0.0F)
         return Result<void>::failure(ErrorCode::InvalidArgument,"Light parameters are invalid");
     data->light=component; return Result<void>::success();
+}
+
+Result<void> Scene::set_rigid_body(EntityId entity,std::optional<RigidBodyComponent> component) {
+    EntityData* data=find(entity);
+    if(data==nullptr) return Result<void>::failure(ErrorCode::InvalidHandle,"Entity handle is stale or invalid");
+    if(component) {
+        const RigidBodyComponent& c=*component;
+        if(!std::isfinite(c.mass)||!std::isfinite(c.restitution)||!std::isfinite(c.friction)||
+           (!c.is_static&&c.mass<=0.0F)||c.restitution<0.0F||c.restitution>1.0F||c.friction<0.0F)
+            return Result<void>::failure(ErrorCode::InvalidArgument,"Rigid body parameters are invalid");
+    }
+    data->rigid_body=component; return Result<void>::success();
 }
 
 EntityData* Scene::find(EntityId entity) noexcept {

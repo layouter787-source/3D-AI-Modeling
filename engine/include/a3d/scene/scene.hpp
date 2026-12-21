@@ -25,6 +25,13 @@ struct LightComponent {
     Vec3 color{1.0F,1.0F,1.0F};
     float intensity{1.0F}, range{10.0F};
 };
+// Physics properties of an entity. A static body never moves; a dynamic one is simulated while the scene plays.
+struct RigidBodyComponent {
+    bool is_static{false};
+    float mass{1.0F};        // Kilograms; used only when dynamic.
+    float restitution{0.2F}; // Bounciness in [0, 1].
+    float friction{0.5F};    // Coulomb friction coefficient, not negative.
+};
 struct EntityData {
     std::string name;
     Transform transform;
@@ -33,6 +40,7 @@ struct EntityData {
     std::optional<MeshRendererComponent> mesh_renderer;
     std::optional<CameraComponent> camera;
     std::optional<LightComponent> light;
+    std::optional<RigidBodyComponent> rigid_body;
 };
 
 class Scene {
@@ -56,6 +64,8 @@ public:
     Result<void> set_mesh_renderer(EntityId entity,MeshRendererComponent component);
     Result<void> set_camera(EntityId entity,CameraComponent component);
     Result<void> set_light(EntityId entity,LightComponent component);
+    // Passing nullopt removes the component.
+    Result<void> set_rigid_body(EntityId entity,std::optional<RigidBodyComponent> component);
     EntityData* find(EntityId entity) noexcept;
     const EntityData* find(EntityId entity) const noexcept;
     std::vector<EntityId> entities() const;

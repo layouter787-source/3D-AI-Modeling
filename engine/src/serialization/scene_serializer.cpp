@@ -9,8 +9,8 @@
 namespace a3d {
 namespace {
 const io::Magic kSceneMagic{{'A', '3', 'D', 'S', 'C', 'N', '0', '1'}};
-constexpr std::uint8_t kHasMesh = 1U << 0, kHasCamera = 1U << 1, kHasLight = 1U << 2;
-constexpr std::uint8_t kKnownFlags = kHasMesh | kHasCamera | kHasLight;
+constexpr std::uint8_t kHasMesh = 1U << 0, kHasCamera = 1U << 1, kHasLight = 1U << 2, kHasRigidBody = 1U << 3;
+constexpr std::uint8_t kKnownFlags = kHasMesh | kHasCamera | kHasLight | kHasRigidBody;
 // Stored rotations come from Scene::set_local_transform, which normalizes them.
 constexpr float kMinimumRotationLength = 0.99F, kMaximumRotationLength = 1.01F;
 
@@ -23,6 +23,7 @@ struct Record {
     std::optional<MeshRendererComponent> mesh;
     std::optional<CameraComponent> camera;
     std::optional<LightComponent> light;
+    std::optional<RigidBodyComponent> rigid_body;
     std::vector<std::uint32_t> children;
 };
 
@@ -71,6 +72,14 @@ bool read_record(io::ByteReader& r, Record& rec, std::uint32_t entity_count) {
         light.type = static_cast<LightType>(type);
         rec.light = light;
     }
+    if ((flags & kHasRigidBody) != 0) {
+        RigidBodyComponent body;
+        std::uint8_t is_static = 0;
+        if (!r.u8(is_static) || is_static > 1 || !r.f32(body.mass) || !r.f32(body.restitution) || !r.f32(body.friction))
+            return false;
+        body.is_static = is_static == 1;
+        rec.rigid_body = body;
+    }
     return true;
 }
 } // namespace
@@ -99,6 +108,7 @@ Result<std::vector<std::uint8_t>> SceneSerializer::to_bytes(const Scene& scene) 
         if (data->mesh_renderer) flags = static_cast<std::uint8_t>(flags | kHasMesh);
         if (data->camera) flags = static_cast<std::uint8_t>(flags | kHasCamera);
         if (data->light) flags = static_cast<std::uint8_t>(flags | kHasLight);
+        if (data->rigid_body) flags = static_cast<std::uint8_t>(flags | kHasRigidBody);
         w.u8(flags);
         w.u32(static_cast<std::uint32_t>(data->children.size()));
         for (const EntityId child : data->children) {
@@ -118,6 +128,10 @@ Result<std::vector<std::uint8_t>> SceneSerializer::to_bytes(const Scene& scene) 
         if (data->light) {
             w.u8(static_cast<std::uint8_t>(data->light->type)); write_vec3(w, data->light->color);
             w.f32(data->light->intensity); w.f32(data->light->range);
+        }
+        if (data->rigid_body) {
+            w.u8(data->rigid_body->is_static ? 1U : 0U); w.f32(data->rigid_body->mass);
+            w.f32(data->rigid_body->restitution); w.f32(data->rigid_body->friction);
         }
     }
     return io::wrap_envelope(kSceneMagic, format_version, w.bytes, maximum_payload_bytes);
@@ -165,6 +179,7 @@ Result<Scene> SceneSerializer::from_bytes(const std::vector<std::uint8_t>& bytes
         if (rec.mesh) { const auto ok = scene.set_mesh_renderer(id, *rec.mesh); if (!ok) return Result<Scene>::failure(ok.error().code, ok.error().message); }
         if (rec.camera) { const auto ok = scene.set_camera(id, *rec.camera); if (!ok) return Result<Scene>::failure(ok.error().code, ok.error().message); }
         if (rec.light) { const auto ok = scene.set_light(id, *rec.light); if (!ok) return Result<Scene>::failure(ok.error().code, ok.error().message); }
+        if (rec.rigid_body) { const auto ok = scene.set_rigid_body(id, rec.rigid_body); if (!ok) return Result<Scene>::failure(ok.error().code, ok.error().message); }
         ids.push_back(id);
     }
     for (std::uint32_t i = 0; i < entity_count; ++i) {

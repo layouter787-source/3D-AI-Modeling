@@ -11,6 +11,7 @@ add_library(a3d_engine STATIC
     engine/src/editor/scene_commands.cpp
     engine/src/math/geometry.cpp
     engine/src/physics/physics_world.cpp
+    engine/src/physics/scene_simulation.cpp
     engine/src/runtime/engine.cpp
     engine/src/serialization/binary_io.cpp
     engine/src/serialization/scene_serializer.cpp
@@ -89,4 +90,8 @@ if(A3D_BUILD_TESTS AND NOT ANDROID)
     add_executable(a3d_physics_tests tests/physics_tests.cpp)
     target_link_libraries(a3d_physics_tests PRIVATE A3D::Engine)
     add_test(NAME a3d_physics_tests COMMAND a3d_physics_tests)
+
+    add_executable(a3d_simulation_tests tests/simulation_tests.cpp)
+    target_link_libraries(a3d_simulation_tests PRIVATE A3D::Engine)
+    add_test(NAME a3d_simulation_tests COMMAND a3d_simulation_tests)
 endif()
