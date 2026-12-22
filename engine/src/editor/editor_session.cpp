@@ -76,7 +76,7 @@ Vec3 translation_of(const Mat4& m) { return {m.values[12], m.values[13], m.value
 } // namespace
 
 EditorSession::EditorSession(Scene& scene, MeshBoundsProvider bounds, std::size_t history_capacity)
-    : scene_(scene), bounds_(std::move(bounds)), history_(history_capacity) {}
+    : scene_(scene), bounds_(bounds), simulation_(scene, bounds), history_(history_capacity) {}
 
 std::string EditorSession::unique_name(const std::string& base) const {
     const std::vector<EntityId> ids = scene_.entities();
@@ -99,15 +99,18 @@ std::string EditorSession::unique_name(const std::string& base) const {
 
 Result<void> EditorSession::reject_during_drag() const {
     if (drag_) return Result<void>::failure(ErrorCode::InvalidState, "A gizmo drag is in progress");
+    if (simulation_.running()) return Result<void>::failure(ErrorCode::InvalidState, "The simulation is running");
     return Result<void>::success();
 }
 
 Result<EntityId> EditorSession::add_mesh_entity(const std::string& base_name, std::uint64_t mesh_asset,
-                                                std::uint64_t material_asset) {
+                                                std::uint64_t material_asset, const NewEntityOptions& options) {
     if (const auto blocked = reject_during_drag(); !blocked)
         return Result<EntityId>::failure(blocked.error().code, blocked.error().message);
     auto command = std::make_unique<CreateEntityCommand>(scene_, unique_name(base_name));
     command->set_initial_mesh_renderer({mesh_asset, material_asset, true});
+    if (options.rigid_body) command->set_initial_rigid_body(*options.rigid_body);
+    if (options.transform) command->set_initial_transform(*options.transform);
     const CreateEntityCommand* created = command.get();
     const auto executed = history_.execute(std::move(command));
     if (!executed) return Result<EntityId>::failure(executed.error().code, executed.error().message);
@@ -127,6 +130,23 @@ Result<void> EditorSession::delete_selected() {
 Result<void> EditorSession::set_transform(EntityId entity, const Transform& transform) {
     if (const auto blocked = reject_during_drag(); !blocked) return blocked;
     return history_.execute(std::make_unique<SetTransformCommand>(scene_, entity, transform));
+}
+
+Result<void> EditorSession::set_rigid_body(EntityId entity, std::optional<RigidBodyComponent> body) {
+    if (const auto blocked = reject_during_drag(); !blocked) return blocked;
+    return history_.execute(std::make_unique<SetRigidBodyCommand>(scene_, entity, body));
+}
+
+Result<void> EditorSession::play() {
+    gizmo_cancel();
+    return simulation_.start();
+}
+
+void EditorSession::stop() { simulation_.stop(); }
+
+Result<int> EditorSession::simulate(float frame_seconds) {
+    if (!simulation_.running()) return Result<int>::success(0);
+    return simulation_.advance(frame_seconds);
 }
 
 Result<void> EditorSession::undo() {
@@ -210,7 +230,7 @@ void EditorSession::set_tool(EditorTool tool) {
 std::vector<GizmoDrawItem> EditorSession::gizmo_draw_list(const Mat4& view) const {
     std::vector<GizmoDrawItem> items;
     const EntityId target = selected();
-    if (tool_ != EditorTool::Move || !target.valid()) return items;
+    if (tool_ != EditorTool::Move || !target.valid() || simulation_.running()) return items;
     const auto world = scene_.world_matrix(target);
     const std::optional<Vec3> eye = camera_eye(view);
     if (!world || !eye) return items;
@@ -235,7 +255,7 @@ Result<bool> EditorSession::gizmo_begin(const Mat4& view, const Mat4& projection
                                         float viewport_width, float viewport_height) {
     if (drag_) return Result<bool>::failure(ErrorCode::InvalidState, "A gizmo drag is already in progress");
     const EntityId target = selected();
-    if (tool_ != EditorTool::Move || !target.valid()) return Result<bool>::success(false);
+    if (tool_ != EditorTool::Move || !target.valid() || simulation_.running()) return Result<bool>::success(false);
     const auto ray = screen_ray(view, projection, x_pixels, y_pixels, viewport_width, viewport_height);
     if (!ray) return Result<bool>::failure(ray.error().code, ray.error().message);
     const auto world = scene_.world_matrix(target);
