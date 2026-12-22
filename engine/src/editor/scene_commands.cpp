@@ -93,6 +93,14 @@ Result<void> CreateEntityCommand::apply() {
             const auto configured = scene_.set_mesh_renderer(id, *initial_mesh_);
             if (!configured) { (void)scene_.destroy_entity(id); return configured; }
         }
+        if (initial_rigid_body_) {
+            const auto configured = scene_.set_rigid_body(id, initial_rigid_body_);
+            if (!configured) { (void)scene_.destroy_entity(id); return configured; }
+        }
+        if (initial_transform_) {
+            const auto placed = scene_.set_local_transform(id, *initial_transform_);
+            if (!placed) { (void)scene_.destroy_entity(id); return placed; }
+        }
         id_ = id;
         created_ = true;
         return Result<void>::success();
@@ -113,6 +121,26 @@ Result<void> CreateEntityCommand::undo() {
     if (data == nullptr) return stale_handle();
     snapshot_ = *data;
     return scene_.destroy_entity(id_);
+}
+
+// ---- Rigid body ------------------------------------------------------------------------------
+SetRigidBodyCommand::SetRigidBodyCommand(Scene& scene, EntityId entity, std::optional<RigidBodyComponent> value)
+    : scene_(scene), entity_(entity), value_(value) {}
+
+Result<void> SetRigidBodyCommand::apply() {
+    const EntityData* data = scene_.find(entity_);
+    if (data == nullptr) return stale_handle();
+    const std::optional<RigidBodyComponent> before = data->rigid_body;
+    const auto result = scene_.set_rigid_body(entity_, value_);
+    if (!result) return result;
+    previous_ = before;
+    captured_ = true;
+    return Result<void>::success();
+}
+
+Result<void> SetRigidBodyCommand::undo() {
+    if (!captured_) return fail(ErrorCode::InvalidState, "Command was never applied");
+    return scene_.set_rigid_body(entity_, previous_);
 }
 
 // ---- Delete ----------------------------------------------------------------------------------

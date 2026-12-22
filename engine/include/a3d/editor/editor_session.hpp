@@ -9,12 +9,10 @@
 #include "a3d/editor/command_history.hpp"
 #include "a3d/geometry/mesh.hpp"
 #include "a3d/math/matrix4.hpp"
+#include "a3d/physics/scene_simulation.hpp"
 #include "a3d/scene/scene.hpp"
 
 namespace a3d {
-
-// Returns the local-space bounds of a mesh asset, or nullopt when the asset is unknown.
-using MeshBoundsProvider = std::function<std::optional<Aabb>(std::uint64_t mesh_asset)>;
 
 enum class EditorTool { Select, Move, Rotate, Scale };
 enum class GizmoAxis { None, X, Y, Z };
@@ -23,6 +21,12 @@ enum class GizmoAxis { None, X, Y, Z };
 struct GizmoDrawItem {
     Mat4 world{Mat4::identity()};
     Vec3 color{1.0F, 1.0F, 1.0F};
+};
+
+// Optional starting state for a new entity.
+struct NewEntityOptions {
+    std::optional<Transform> transform;
+    std::optional<RigidBodyComponent> rigid_body;
 };
 
 struct EditorDrawItem {
@@ -44,10 +48,23 @@ public:
     // Creates a visible mesh entity as one undoable action and selects it. A name that is already
     // taken gets a numeric suffix ("Cube", "Cube.001", ...).
     Result<EntityId> add_mesh_entity(const std::string& base_name, std::uint64_t mesh_asset,
-                                     std::uint64_t material_asset = 0);
+                                     std::uint64_t material_asset = 0, const NewEntityOptions& options = {});
     // Deletes the selected entity and all of its descendants as one undoable action.
     Result<void> delete_selected();
     Result<void> set_transform(EntityId entity, const Transform& transform);
+    // Adds, changes or removes (nullopt) a rigid body as one undoable action.
+    Result<void> set_rigid_body(EntityId entity, std::optional<RigidBodyComponent> body);
+
+    // ---- Play mode ---------------------------------------------------------------------------
+    // Playing runs the physics simulation on the scene. While it runs, editing is refused (add, delete, undo,
+    // redo, transform edits, gizmo); selection and picking still work. stop() restores all transforms exactly.
+    Result<void> play();
+    void stop();
+    bool playing() const noexcept { return simulation_.running(); }
+    // Advances the simulation by a frame time; no-op returning 0 steps when not playing.
+    Result<int> simulate(float frame_seconds);
+    std::size_t simulated_body_count() const noexcept { return simulation_.simulated_count(); }
+    std::size_t skipped_body_count() const noexcept { return simulation_.skipped_count(); }
 
     Result<void> undo();
     Result<void> redo();
@@ -110,6 +127,7 @@ private:
 
     Scene& scene_;
     MeshBoundsProvider bounds_;
+    SceneSimulation simulation_;
     CommandHistory history_;
     EntityId selected_;
     EditorTool tool_{EditorTool::Select};

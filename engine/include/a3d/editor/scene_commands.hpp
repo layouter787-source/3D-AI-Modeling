@@ -48,6 +48,9 @@ public:
     Result<void> undo() override;
     // Optional: the new entity starts with this mesh renderer. Call before the command is executed.
     void set_initial_mesh_renderer(MeshRendererComponent component) { initial_mesh_ = component; }
+    // Optional: the new entity starts with this rigid body and local transform. Call before executing.
+    void set_initial_rigid_body(RigidBodyComponent component) { initial_rigid_body_ = component; }
+    void set_initial_transform(const Transform& transform) { initial_transform_ = transform; }
     // Valid after the first successful apply; stays the same across undo and redo.
     EntityId entity() const noexcept { return id_; }
 private:
@@ -56,7 +59,23 @@ private:
     EntityId parent_, id_;
     EntityData snapshot_;
     std::optional<MeshRendererComponent> initial_mesh_;
+    std::optional<RigidBodyComponent> initial_rigid_body_;
+    std::optional<Transform> initial_transform_;
     bool created_{false};
+};
+
+// Adds, changes or removes (nullopt) the rigid body of an entity.
+class SetRigidBodyCommand final : public EditCommand {
+public:
+    SetRigidBodyCommand(Scene& scene, EntityId entity, std::optional<RigidBodyComponent> value);
+    const char* name() const noexcept override { return "Set Rigid Body"; }
+    Result<void> apply() override;
+    Result<void> undo() override;
+private:
+    Scene& scene_;
+    EntityId entity_;
+    std::optional<RigidBodyComponent> value_, previous_;
+    bool captured_{false};
 };
 
 // Deletes one entity. Its children are promoted to roots (engine behaviour); undo re-attaches them
